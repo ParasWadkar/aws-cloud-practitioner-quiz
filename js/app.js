@@ -230,6 +230,7 @@ function renderQuestion(){
   document.getElementById("session-tag").textContent = `Session ${q.session} · ${SESSION_TITLES[q.session]||""}`;
   document.getElementById("question-text").textContent = q.q;
   document.getElementById("multi-hint").style.display = isMulti ? "inline-block" : "none";
+  document.getElementById("lock-hint").style.display = rec.answered ? "none" : "block";
 
   const optsWrap = document.getElementById("options");
   optsWrap.innerHTML = "";
@@ -263,12 +264,18 @@ function renderQuestion(){
       ${showFeedback ? `<div class="opt-chevron ${isExpanded?'spin':''}" data-chev="${i}"><span class="chev-arrow">⌄</span></div>` : ""}
     `;
 
+    if(isLocking && lockingIdx===i) el.classList.add("locking");
+
     el.addEventListener("click", (e)=>{
       if(e.target.closest(".opt-chevron")){
         toggleExplain(i);
         return;
       }
       handleOptionClick(i);
+    });
+    el.addEventListener("dblclick", (e)=>{
+      e.preventDefault();
+      lockInOption(i);
     });
     el.addEventListener("contextmenu", (e)=>{
       e.preventDefault();
@@ -289,21 +296,17 @@ function renderQuestion(){
 
   let nextLabel, nextDisabled = false;
   if(isLocking){
-    nextLabel = "🔒 Locked";
+    nextLabel = "🔒 Locking...";
+    nextDisabled = true;
   } else if(!rec.answered){
-    if(rec.selected.length===0){
-      nextLabel = "Select an answer";
-      nextDisabled = true;
-    } else {
-      nextLabel = "🔓 Want to lock this answer?";
-    }
+    nextLabel = "Next →";
+    nextDisabled = true;
   } else {
     nextLabel = state.index === state.ids.length-1 ? "Finish" : "Next →";
   }
   [document.getElementById("btn-next"), document.getElementById("btn-next-desktop")].forEach(btn=>{
     btn.textContent = nextLabel;
     btn.disabled = nextDisabled;
-    btn.classList.toggle("lock-prompt-state", !rec.answered && rec.selected.length>0 && !isLocking);
   });
   document.getElementById("btn-prev").disabled = state.index===0;
   document.getElementById("btn-prev-desktop").disabled = state.index===0;
@@ -387,21 +390,36 @@ function submitCurrentAnswer(){
   renderQuestion();
 }
 
-// ============ NAV ============
+// ============ LOCK-IN (double-click an option) ============
 let isLocking = false;
+let lockingIdx = null;
+function lockInOption(i){
+  const q = currentQ();
+  const rec = currentRec();
+  if(rec.answered || isLocking) return;
+  if(rec.eliminated.includes(i)) return;
+  const isMulti = q.correct.length > 1;
+  if(isMulti){
+    if(!rec.selected.includes(i)) rec.selected.push(i);
+  } else {
+    rec.selected = [i];
+  }
+  isLocking = true;
+  lockingIdx = i;
+  persistActive();
+  renderQuestion();
+  setTimeout(()=>{
+    isLocking = false;
+    lockingIdx = null;
+    submitCurrentAnswer();
+    if(state.mode==="exam") goNext();
+  }, 240);
+}
+
+// ============ NAV ============
 function handleNextClick(){
   const rec = currentRec();
-  if(!rec.answered){
-    if(rec.selected.length===0 || isLocking) return;
-    isLocking = true;
-    renderQuestion();
-    setTimeout(()=>{
-      isLocking = false;
-      submitCurrentAnswer();
-      if(state.mode==="exam") goNext();
-    }, 260);
-    return;
-  }
+  if(!rec.answered) return;
   goNext();
 }
 document.getElementById("btn-next").addEventListener("click", handleNextClick);
@@ -544,7 +562,12 @@ document.addEventListener("keydown", (e)=>{
     handleOptionClick("abcd".indexOf(key.toLowerCase()));
   } else if(key==="Enter" || key===" "){
     e.preventDefault();
-    document.getElementById("btn-next").click();
+    const rec = currentRec();
+    if(!rec.answered){
+      if(rec.selected.length>0) lockInOption(rec.selected[rec.selected.length-1]);
+    } else {
+      document.getElementById("btn-next").click();
+    }
   } else if(key==="ArrowLeft"){
     goPrev();
   } else if(key==="ArrowRight"){
