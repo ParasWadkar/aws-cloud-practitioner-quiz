@@ -264,7 +264,7 @@ function renderQuestion(){
       ${showFeedback ? `<div class="opt-chevron ${isExpanded?'spin':''}" data-chev="${i}"><span class="chev-arrow">⌄</span></div>` : ""}
     `;
 
-    if(isLocking && lockingIdx===i) el.classList.add("locking");
+    if(isLocking && isSelected) el.classList.add("locking");
 
     el.addEventListener("click", (e)=>{
       if(e.target.closest(".opt-chevron")){
@@ -272,10 +272,6 @@ function renderQuestion(){
         return;
       }
       handleOptionClick(i);
-    });
-    el.addEventListener("dblclick", (e)=>{
-      e.preventDefault();
-      lockInOption(i);
     });
     el.addEventListener("contextmenu", (e)=>{
       e.preventDefault();
@@ -359,15 +355,18 @@ function handleOptionClick(i){
   const q = currentQ();
   const rec = currentRec();
   if(rec.answered || isLocking) return;
-  const isMulti = q.correct.length > 1;
   if(rec.eliminated.includes(i)) return;
 
-  if(isMulti){
-    if(rec.selected.includes(i)) rec.selected = rec.selected.filter(x=>x!==i);
-    else rec.selected.push(i);
-  } else {
-    rec.selected = [i];
+  // Clicking an already-selected option confirms the current selection,
+  // regardless of how long ago it was first selected. Clicking a
+  // not-yet-selected option just adds it to / sets the selection.
+  if(rec.selected.includes(i)){
+    confirmSelection();
+    return;
   }
+  const isMulti = q.correct.length > 1;
+  if(isMulti) rec.selected.push(i);
+  else rec.selected = [i];
   persistActive();
   renderQuestion();
 }
@@ -390,27 +389,16 @@ function submitCurrentAnswer(){
   renderQuestion();
 }
 
-// ============ LOCK-IN (double-click an option) ============
+// ============ LOCK-IN (click a selected option again) ============
 let isLocking = false;
-let lockingIdx = null;
-function lockInOption(i){
-  const q = currentQ();
+function confirmSelection(){
   const rec = currentRec();
-  if(rec.answered || isLocking) return;
-  if(rec.eliminated.includes(i)) return;
-  const isMulti = q.correct.length > 1;
-  if(isMulti){
-    if(!rec.selected.includes(i)) rec.selected.push(i);
-  } else {
-    rec.selected = [i];
-  }
+  if(rec.answered || isLocking || rec.selected.length===0) return;
   isLocking = true;
-  lockingIdx = i;
   persistActive();
   renderQuestion();
   setTimeout(()=>{
     isLocking = false;
-    lockingIdx = null;
     submitCurrentAnswer();
     if(state.mode==="exam") goNext();
   }, 240);
@@ -564,7 +552,7 @@ document.addEventListener("keydown", (e)=>{
     e.preventDefault();
     const rec = currentRec();
     if(!rec.answered){
-      if(rec.selected.length>0) lockInOption(rec.selected[rec.selected.length-1]);
+      confirmSelection();
     } else {
       document.getElementById("btn-next").click();
     }
