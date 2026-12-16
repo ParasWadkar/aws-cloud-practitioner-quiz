@@ -1,6 +1,6 @@
 # AWS Cloud Practitioner — Exam Trainer
 
-A static, no-build quiz web app covering all 11 sessions of the CSE3015 / AWS Academy Cloud Foundations syllabus (172 questions, with an explanation for every option, not just the correct one).
+A static, no-build quiz web app covering all 11 sessions of the CSE3015 / AWS Academy Cloud Foundations syllabus (202 questions, with an explanation for every option, not just the correct one).
 
 ## Run it locally first (optional)
 
@@ -23,7 +23,7 @@ That's it — Vercel serves `index.html` directly with zero configuration.
 ## Features
 
 - Study Mode (instant feedback + explanations) and Exam Mode (feedback only at the end)
-- Practice by session (1–11) or all 172 questions mixed
+- Practice by session (1–11) or all 202 questions mixed
 - Progress (answered/correct/wrong/flagged) saved in your browser via localStorage — persists between visits on the same device
 - "Practice Wrong & Flagged" to drill weak spots
 - Desktop: keyboard shortcuts (1–4/A–D select, Enter/Space next, ←/→ navigate, F flag, E expand explanations), question palette sidebar
