@@ -265,14 +265,24 @@ function renderQuestion(){
   document.getElementById("progress-fill").style.width = `${((state.index)/state.ids.length)*100}%`;
   document.getElementById("btn-flag").classList.toggle("active", rec.flagged);
 
-  let nextLabel;
-  if(!rec.answered){
-    nextLabel = state.mode==="exam" ? "Next" : "Check";
+  let nextLabel, nextDisabled = false;
+  if(isLocking){
+    nextLabel = "🔒 Locked";
+  } else if(!rec.answered){
+    if(rec.selected.length===0){
+      nextLabel = "Select an answer";
+      nextDisabled = true;
+    } else {
+      nextLabel = "🔓 Want to lock this answer?";
+    }
   } else {
     nextLabel = state.index === state.ids.length-1 ? "Finish" : "Next →";
   }
-  document.getElementById("btn-next").textContent = nextLabel;
-  document.getElementById("btn-next-desktop").textContent = nextLabel;
+  [document.getElementById("btn-next"), document.getElementById("btn-next-desktop")].forEach(btn=>{
+    btn.textContent = nextLabel;
+    btn.disabled = nextDisabled;
+    btn.classList.toggle("lock-prompt-state", !rec.answered && rec.selected.length>0 && !isLocking);
+  });
   document.getElementById("btn-prev").disabled = state.index===0;
   document.getElementById("btn-prev-desktop").disabled = state.index===0;
 
@@ -323,7 +333,7 @@ function attachLongPress(el, cb){
 function handleOptionClick(i){
   const q = currentQ();
   const rec = currentRec();
-  if(rec.answered) return;
+  if(rec.answered || isLocking) return;
   const isMulti = q.correct.length > 1;
   if(rec.eliminated.includes(i)) return;
 
@@ -356,12 +366,18 @@ function submitCurrentAnswer(){
 }
 
 // ============ NAV ============
+let isLocking = false;
 function handleNextClick(){
   const rec = currentRec();
   if(!rec.answered){
-    if(rec.selected.length===0) return;
-    submitCurrentAnswer();
-    if(state.mode==="exam") goNext();
+    if(rec.selected.length===0 || isLocking) return;
+    isLocking = true;
+    renderQuestion();
+    setTimeout(()=>{
+      isLocking = false;
+      submitCurrentAnswer();
+      if(state.mode==="exam") goNext();
+    }, 260);
     return;
   }
   goNext();

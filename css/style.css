@@ -144,6 +144,19 @@ button{font-family:inherit;}
   margin-top: 8px;
 }
 .btn-primary:active{transform: scale(0.98);}
+.btn-primary:disabled, .bb-primary:disabled{
+  opacity: 0.35; cursor: not-allowed; box-shadow:none; transform:none;
+}
+.btn-primary.lock-prompt-state, .bb-primary.lock-prompt-state{
+  background: var(--elevated);
+  color: var(--gold);
+  border: 1.5px solid var(--gold);
+  box-shadow: none;
+  font-weight: 700;
+}
+.btn-primary.lock-prompt-state:active, .bb-primary.lock-prompt-state:active{
+  background: var(--gold-soft);
+}
 .btn-ghost{
   display:block;
   width:100%;
