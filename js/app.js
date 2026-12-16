@@ -230,7 +230,11 @@ function renderQuestion(){
   document.getElementById("session-tag").textContent = `Session ${q.session} · ${SESSION_TITLES[q.session]||""}`;
   document.getElementById("question-text").textContent = q.q;
   document.getElementById("multi-hint").style.display = isMulti ? "inline-block" : "none";
-  document.getElementById("lock-hint").style.display = rec.answered ? "none" : "block";
+  const lockHint = document.getElementById("lock-hint");
+  lockHint.style.display = rec.answered ? "none" : "block";
+  lockHint.textContent = isMulti
+    ? "Select every option that applies, then tap Check"
+    : "Click an option to select it, click it again to lock in";
 
   const optsWrap = document.getElementById("options");
   optsWrap.innerHTML = "";
@@ -295,8 +299,13 @@ function renderQuestion(){
     nextLabel = "🔒 Locking...";
     nextDisabled = true;
   } else if(!rec.answered){
-    nextLabel = "Next →";
-    nextDisabled = true;
+    if(isMulti){
+      nextLabel = "Check";
+      nextDisabled = rec.selected.length===0;
+    } else {
+      nextLabel = "Next →";
+      nextDisabled = true;
+    }
   } else {
     nextLabel = state.index === state.ids.length-1 ? "Finish" : "Next →";
   }
@@ -356,17 +365,26 @@ function handleOptionClick(i){
   const rec = currentRec();
   if(rec.answered || isLocking) return;
   if(rec.eliminated.includes(i)) return;
+  const isMulti = q.correct.length > 1;
 
-  // Clicking an already-selected option confirms the current selection,
+  if(isMulti){
+    // Multiple answers are expected, so a click just toggles that option;
+    // the Check button confirms the whole set.
+    if(rec.selected.includes(i)) rec.selected = rec.selected.filter(x=>x!==i);
+    else rec.selected.push(i);
+    persistActive();
+    renderQuestion();
+    return;
+  }
+
+  // Single-answer: clicking the already-selected option confirms it,
   // regardless of how long ago it was first selected. Clicking a
-  // not-yet-selected option just adds it to / sets the selection.
+  // not-yet-selected option just selects it.
   if(rec.selected.includes(i)){
     confirmSelection();
     return;
   }
-  const isMulti = q.correct.length > 1;
-  if(isMulti) rec.selected.push(i);
-  else rec.selected = [i];
+  rec.selected = [i];
   persistActive();
   renderQuestion();
 }
@@ -406,8 +424,13 @@ function confirmSelection(){
 
 // ============ NAV ============
 function handleNextClick(){
+  const q = currentQ();
   const rec = currentRec();
-  if(!rec.answered) return;
+  if(!rec.answered){
+    // For multi-select questions this button is the Check button.
+    if(q.correct.length > 1 && rec.selected.length > 0) confirmSelection();
+    return;
+  }
   goNext();
 }
 document.getElementById("btn-next").addEventListener("click", handleNextClick);
