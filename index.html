@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>AWS Cloud Practitioner — Exam Trainer</title>
+<meta name="description" content="Practice quiz for the AWS Academy Cloud Foundations / CLF-C02 exam" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- ============ HOME SCREEN ============ -->
+<section id="screen-home" class="screen active">
+  <div class="home-wrap">
+    <div class="home-hero">
+      <div class="hero-badge">AWS ACADEMY · CSE3015</div>
+      <h1>Cloud Practitioner<br/><span class="gold-text">Exam Trainer</span></h1>
+      <p class="hero-sub">Practice questions for all 11 sessions, with explanations for every option.</p>
+    </div>
+
+    <div class="home-stats" id="home-stats"></div>
+
+    <div class="home-card">
+      <h2>Choose your set</h2>
+      <div class="chip-row" id="session-chips"></div>
+    </div>
+
+    <div class="home-card">
+      <h2>Mode</h2>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="study" id="btn-mode-study">
+          <span class="mode-title">Study Mode</span>
+          <span class="mode-desc">Instant feedback + explanations after every question</span>
+        </button>
+        <button class="mode-btn" data-mode="exam" id="btn-mode-exam">
+          <span class="mode-title">Exam Mode</span>
+          <span class="mode-desc">No feedback until you finish, then a full review</span>
+        </button>
+      </div>
+    </div>
+
+    <button class="btn-primary btn-start" id="btn-start">Start Quiz →</button>
+    <button class="btn-ghost" id="btn-resume" style="display:none;">Resume where you left off</button>
+    <button class="btn-ghost" id="btn-retry-weak" style="display:none;">Practice Wrong &amp; Flagged</button>
+  </div>
+</section>
+
+<!-- ============ QUIZ SCREEN ============ -->
+<section id="screen-quiz" class="screen">
+  <!-- top bar -->
+  <div class="topbar">
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="topbar-row">
+      <button class="icon-btn" id="btn-exit" title="Exit to home">✕</button>
+      <div class="q-counter" id="q-counter">1 / 20</div>
+      <div class="topbar-right">
+        <span class="timer" id="timer">00:00</span>
+        <button class="icon-btn flag-btn" id="btn-flag" title="Flag for review (F)">⚑</button>
+        <button class="icon-btn nav-toggle" id="btn-nav-toggle" title="Question navigator">☰</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="quiz-body">
+    <!-- main workspace -->
+    <div class="quiz-main">
+      <div class="session-tag" id="session-tag">Session 1</div>
+      <div class="question-card" id="question-card">
+        <h2 class="question-text" id="question-text"></h2>
+        <div class="multi-hint" id="multi-hint" style="display:none;">Select all that apply</div>
+        <div class="options" id="options"></div>
+        <button class="expand-all-btn" id="btn-expand-all" style="display:none;">Show all explanations ⌄</button>
+      </div>
+
+      <div class="quiz-footer-desktop">
+        <div class="desktop-actions">
+          <button class="btn-ghost btn-desktop-nav" id="btn-prev-desktop">← Previous</button>
+          <button class="btn-primary btn-desktop-next" id="btn-next-desktop">Check</button>
+        </div>
+        <div class="kbd-hint">1–4 select · Enter/Space next · ←/→ navigate · F flag · E expand</div>
+      </div>
+    </div>
+
+    <!-- desktop sidebar -->
+    <aside class="quiz-sidebar" id="quiz-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">Live Stats</div>
+        <div class="stat-row"><span>Accuracy</span><strong id="stat-accuracy">—</strong></div>
+        <div class="stat-row"><span>Avg. time / Q</span><strong id="stat-pace">—</strong></div>
+        <div class="stat-row"><span>Answered</span><strong id="stat-answered">0 / 0</strong></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-title">Question Palette</div>
+        <div class="palette-legend">
+          <span><i class="dot dot-correct"></i>Right</span>
+          <span><i class="dot dot-wrong"></i>Wrong</span>
+          <span><i class="dot dot-flag"></i>Flagged</span>
+          <span><i class="dot dot-unseen"></i>Unseen</span>
+        </div>
+        <div class="palette-grid" id="palette-grid"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- sticky bottom bar (mobile) -->
+  <div class="bottom-bar">
+    <button class="bb-btn" id="btn-prev">←</button>
+    <button class="bb-btn bb-center" id="btn-nav-mobile">☰ <span id="bb-counter">1/20</span></button>
+    <button class="bb-btn bb-primary" id="btn-next">Check</button>
+  </div>
+</section>
+
+<!-- navigator bottom sheet / drawer -->
+<div class="nav-overlay" id="nav-overlay"></div>
+<div class="nav-drawer" id="nav-drawer">
+  <div class="nav-drawer-handle"></div>
+  <div class="nav-drawer-title">Jump to question</div>
+  <div class="palette-legend">
+    <span><i class="dot dot-correct"></i>Right</span>
+    <span><i class="dot dot-wrong"></i>Wrong</span>
+    <span><i class="dot dot-flag"></i>Flagged</span>
+    <span><i class="dot dot-unseen"></i>Unseen</span>
+  </div>
+  <div class="palette-grid palette-grid-mobile" id="palette-grid-mobile"></div>
+</div>
+
+<!-- ============ RESULTS SCREEN ============ -->
+<section id="screen-results" class="screen">
+  <div class="results-wrap">
+    <div class="results-score-ring" id="results-ring">
+      <div class="ring-pct" id="results-pct">0%</div>
+    </div>
+    <h1 id="results-title">Quiz complete</h1>
+    <p class="results-sub" id="results-sub"></p>
+
+    <div class="results-stats">
+      <div class="rstat"><strong id="rstat-correct">0</strong><span>Correct</span></div>
+      <div class="rstat"><strong id="rstat-wrong">0</strong><span>Wrong</span></div>
+      <div class="rstat"><strong id="rstat-time">0:00</strong><span>Time</span></div>
+    </div>
+
+    <div class="results-filter" id="results-filter">
+      <button class="rf-btn active" data-filter="all">All</button>
+      <button class="rf-btn" data-filter="wrong">Wrong Only</button>
+      <button class="rf-btn" data-filter="flagged">Flagged Only</button>
+    </div>
+
+    <div class="results-list" id="results-list"></div>
+
+    <div class="results-actions">
+      <button class="btn-primary" id="btn-retry-wrong">Practice Only Wrong &amp; Flagged</button>
+      <button class="btn-ghost" id="btn-back-home">Back to Home</button>
+    </div>
+  </div>
+</section>
+
+<script src="js/questions.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
