@@ -52,6 +52,22 @@ function shuffle(arr){
   return a;
 }
 
+// Groups ids by their session (ascending), shuffling the order WITHIN each
+// session group, so a question set stays organized by module/topic even
+// when practicing "All Sessions" — this is what the question palette's
+// section headers rely on to group contiguous runs of the same session.
+function orderIdsBySession(ids){
+  const bySession = {};
+  ids.forEach(id=>{
+    const s = qById(id).session;
+    (bySession[s] = bySession[s] || []).push(id);
+  });
+  const sessions = Object.keys(bySession).map(Number).sort((a,b)=>a-b);
+  const out = [];
+  sessions.forEach(s=>{ out.push(...shuffle(bySession[s])); });
+  return out;
+}
+
 function newRecord(){
   return { selected:[], eliminated:[], answered:false, correct:false, flagged:false, expandAll:false, expandedOpts:[] };
 }
@@ -127,6 +143,12 @@ function updateChipActive(){
   document.querySelectorAll(".chip").forEach(c=>{
     c.classList.toggle("active", c.dataset.key===selectedFilter);
   });
+  const sub = document.getElementById("session-chip-sub");
+  if(sub){
+    sub.textContent = selectedFilter==="all"
+      ? "All 11 sessions, grouped by topic as you go."
+      : `Session ${selectedFilter} · ${SESSION_TITLES[selectedFilter]||""}`;
+  }
 }
 
 document.getElementById("btn-mode-study").addEventListener("click", ()=>setMode("study"));
@@ -139,7 +161,7 @@ function setMode(m){
 
 document.getElementById("btn-start").addEventListener("click", ()=>{
   const ids = (selectedFilter==="all" ? QUESTIONS : QUESTIONS.filter(q=>String(q.session)===selectedFilter)).map(q=>q.id);
-  startQuiz(shuffle(ids), selectedMode);
+  startQuiz(orderIdsBySession(ids), selectedMode);
 });
 
 document.getElementById("btn-resume").addEventListener("click", ()=>{
@@ -150,7 +172,7 @@ document.getElementById("btn-resume").addEventListener("click", ()=>{
 document.getElementById("btn-retry-weak").addEventListener("click", ()=>{
   const ids = Object.keys(progress).filter(id => progress[id].flagged || progress[id].correct===false).map(Number);
   if(ids.length===0) return;
-  startQuiz(shuffle(ids), "study");
+  startQuiz(orderIdsBySession(ids), "study");
 });
 
 // ============ START / RESUME ============
@@ -424,10 +446,30 @@ document.getElementById("btn-exit").addEventListener("click", ()=>{
 
 // ============ PALETTE / NAVIGATOR ============
 function renderPalette(){
+  // Per-session answered/total counts, for the section header subtext.
+  const sessionStats = {};
+  state.ids.forEach(id=>{
+    const s = qById(id).session;
+    const rec = state.records[id];
+    sessionStats[s] = sessionStats[s] || { total:0, answered:0 };
+    sessionStats[s].total++;
+    if(rec.answered) sessionStats[s].answered++;
+  });
+
   [document.getElementById("palette-grid"), document.getElementById("palette-grid-mobile")].forEach(grid=>{
     if(!grid) return;
     grid.innerHTML = "";
+    let lastSession = null;
     state.ids.forEach((id, idx)=>{
+      const q = qById(id);
+      if(q.session !== lastSession){
+        lastSession = q.session;
+        const stats = sessionStats[q.session];
+        const header = document.createElement("div");
+        header.className = "palette-section-header";
+        header.innerHTML = `<span>Session ${q.session} · ${SESSION_TITLES[q.session]||""}</span><span class="psh-count">${stats.answered}/${stats.total}</span>`;
+        grid.appendChild(header);
+      }
       const rec = state.records[id];
       const cell = document.createElement("div");
       cell.className = "palette-cell";
@@ -435,6 +477,7 @@ function renderPalette(){
       if(rec.answered) cell.classList.add(rec.correct ? "p-correct" : "p-wrong");
       if(rec.flagged) cell.classList.add("p-flag");
       cell.textContent = idx+1;
+      cell.title = q.q.length>70 ? q.q.slice(0,70)+"…" : q.q;
       cell.addEventListener("click", ()=>{
         state.index = idx;
         persistActive();
@@ -538,6 +581,7 @@ function finishQuiz(){
   document.getElementById("rstat-time").textContent = `${m}:${String(s).padStart(2,"0")}`;
 
   window._lastResultsState = state;
+  renderResultsBySession();
   renderResultsList("all");
   document.querySelectorAll(".rf-btn").forEach(b=>b.classList.toggle("active", b.dataset.filter==="all"));
 
@@ -549,13 +593,45 @@ function finishQuiz(){
   if(wrongFlaggedIds.length>0){
     retryBtn.style.display="block";
     retryBtn.textContent = `Practice Only Wrong & Flagged (${wrongFlaggedIds.length})`;
-    retryBtn.onclick = ()=>{ startQuiz(shuffle(wrongFlaggedIds), "study"); };
+    retryBtn.onclick = ()=>{ startQuiz(orderIdsBySession(wrongFlaggedIds), "study"); };
   } else {
     retryBtn.style.display="none";
   }
 
   clearActive();
   showScreen("screen-results");
+}
+
+function renderResultsBySession(){
+  const wrap = document.getElementById("results-by-session");
+  const list = document.getElementById("rbs-list");
+  const bySession = {};
+  state.ids.forEach(id=>{
+    const s = qById(id).session;
+    const rec = state.records[id];
+    bySession[s] = bySession[s] || { total:0, correct:0 };
+    bySession[s].total++;
+    if(rec.correct) bySession[s].correct++;
+  });
+  const sessions = Object.keys(bySession).map(Number).sort((a,b)=>a-b);
+  if(sessions.length<2){ wrap.style.display="none"; return; }
+
+  wrap.style.display = "block";
+  list.innerHTML = "";
+  sessions.forEach(s=>{
+    const { total, correct } = bySession[s];
+    const pct = total>0 ? Math.round((correct/total)*100) : 0;
+    const row = document.createElement("div");
+    row.className = "rbs-row";
+    row.innerHTML = `
+      <div class="rbs-row-top">
+        <span class="rbs-name">S${s} · ${SESSION_TITLES[s]||""}</span>
+        <span class="rbs-frac">${correct}/${total} · ${pct}%</span>
+      </div>
+      <div class="rbs-bar-track"><div class="rbs-bar-fill ${pct<60?'rbs-weak':''}" style="width:${pct}%"></div></div>
+    `;
+    list.appendChild(row);
+  });
 }
 
 function renderResultsList(filter){

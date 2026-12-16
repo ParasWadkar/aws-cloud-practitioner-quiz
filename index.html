@@ -23,6 +23,7 @@
     <div class="home-card">
       <h2>Choose your set</h2>
       <div class="chip-row" id="session-chips"></div>
+      <p class="session-chip-sub" id="session-chip-sub"></p>
     </div>
 
     <div class="home-card">
@@ -137,6 +138,11 @@
       <div class="rstat"><strong id="rstat-correct">0</strong><span>Correct</span></div>
       <div class="rstat"><strong id="rstat-wrong">0</strong><span>Wrong</span></div>
       <div class="rstat"><strong id="rstat-time">0:00</strong><span>Time</span></div>
+    </div>
+
+    <div class="results-by-session" id="results-by-session" style="display:none;">
+      <div class="rbs-title">Accuracy by Session</div>
+      <div class="rbs-list" id="rbs-list"></div>
     </div>
 
     <div class="results-filter" id="results-filter">
