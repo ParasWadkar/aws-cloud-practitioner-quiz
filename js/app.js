@@ -552,9 +552,11 @@ document.getElementById("nav-overlay").addEventListener("click", closeNavDrawer)
     const dx = e.changedTouches[0].clientX - startX;
     const dy = e.changedTouches[0].clientY - startY;
     if(Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy)*1.5){
-      const rec = currentRec();
-      if(!rec || !rec.answered) return;
-      if(dx < 0) goNext(); else goPrev();
+      // Delegate straight to the real buttons: a disabled button's .click()
+      // fires no handler, so a swipe does exactly what tapping the visible
+      // button would (Next / Check / Finish, or nothing if disabled).
+      if(dx < 0) document.getElementById("btn-next").click();
+      else document.getElementById("btn-prev").click();
     }
   }, {passive:true});
 })();
